@@ -97,12 +97,13 @@
     <div id="doc" class="hidden space-y-6">
 
         <div id="deadline-banner" class="hidden rounded-2xl p-5 border-2"></div>
-        <!-- ⚡ QUICK RE-SIGN (27 Oct 2026, Leo: "before pay, sign it — should allow them to do it very quick"): someone who signed an older version sees only what changed -->
+        <!-- ⚡ QUICK RE-SIGN (27 Oct 2026, Leo: "before pay, sign it — should allow them to do it very quick"): someone who signed an older version sees only what changed.
+             v1.5 (7 Dec 2026, Leo: "same day cancel, absolutely 1 star"): ONE change. Whoever last signed BEFORE v1.4 also reads what changed on 27 Oct (#whats-new-older). -->
         <div id="whats-new" class="hidden rounded-2xl p-5 border-2 border-amber-300 bg-amber-50">
-            <p class="font-bold text-amber-950 mb-2">&#9889; What changed (27 Oct 2026)</p>
+            <p class="font-bold text-amber-950 mb-2">&#9889; What changed (from 8 Dec 2026)</p>
             <ul class="text-sm text-amber-900 space-y-1.5 mb-4">
-                <li>&bull; Dropping a day you already have rooms on: <strong>2 days&rsquo; notice</strong> (was 7).</li>
-                <li>&bull; <strong>Late cancel</strong> = under 48 hours&rsquo; notice (sick too). Same day counts as 2. <strong>3 in 90 days = a 1&#9733; on your file.</strong></li>
+                <li>&bull; <strong>A same-day cancel = a 1&#9733; on your file at once</strong> (it counted as 2 late cancels).</li>
+                <li id="whats-new-older" class="hidden">&bull; Since 27 Oct 2026: dropping a day you already have rooms on needs <strong>2 days&rsquo; notice</strong> (was 7). Under 48 hours&rsquo; notice (sick too) = a <strong>late cancel</strong>; 3 in 90 days = a 1&#9733; on your file.</li>
                 <li>&bull; Everything else is the same as what you signed before.</li>
             </ul>
             <button type="button" onclick="quickSign()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-lg text-lg">&#9997;&#65039; Sign the update (30 sec)</button>
@@ -193,7 +194,7 @@
                     <li class="flex gap-2"><span class="text-brand-500 font-bold">&bull;</span><span>A day left showing &ldquo;available&rdquo; that you cannot actually work is a no-show, even if you never said yes to a specific room.</span></li>
                     <li class="flex gap-2"><span class="text-brand-500 font-bold">&bull;</span><span>If you take a job somewhere else for a day, mark that day off here first.</span></li>
                     <li class="flex gap-2"><span class="text-brand-500 font-bold">&bull;</span><span><strong>Dropping a day you already have rooms on needs at least 2 days&rsquo; (48 hours&rsquo;) notice</strong>, in the app. A day with no rooms needs no notice.</span></li>
-                    <li class="flex gap-2"><span class="text-brand-500 font-bold">&bull;</span><span><strong>Late cancellations:</strong> cancelling a day with rooms with less than 48 hours&rsquo; notice is a <strong>late cancel</strong> &mdash; a warning on your file. A same-day cancel counts as two. <strong>3 in 90 days = a 1&#9733; rating on your file</strong>, which lowers your ranking (the same as 3 late arrivals). Being sick counts too &mdash; tell us as early as you can.</span></li>
+                    <li class="flex gap-2"><span class="text-brand-500 font-bold">&bull;</span><span><strong>Late cancellations:</strong> cancelling a day with rooms with less than 48 hours&rsquo; notice is a <strong>late cancel</strong> &mdash; a warning on your file. <strong>3 warnings in 90 days = a 1&#9733; rating on your file</strong>, which lowers your ranking (the same as 3 late arrivals). <strong>A same-day cancel = a 1&#9733; rating on your file at once.</strong> Being sick counts too &mdash; tell us as early as you can.</span></li>
                     <li class="flex gap-2"><span class="text-brand-500 font-bold">&bull;</span><span>No-shows can also cost money &mdash; see section 11.</span></li>
                 </ul>
             </div>
@@ -408,7 +409,7 @@
                         class="w-full bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold py-4 rounded-lg transition text-lg">
                     Sign the agreement
                 </button>
-                <p class="text-xs text-slate-400 text-center">Signing saves your name, signature, the date and time, and the agreement version to your roster profile.</p>
+                <p class="text-xs text-slate-400 text-center">Signing saves your name, signature, the date and time, and the agreement version with Spruces. Your roster profile shows it as signed.</p>
             </div>
 
             <div id="sign-success" class="hidden p-8 text-center bg-emerald-50">
@@ -435,23 +436,29 @@
    Writes to the SAME Firebase Realtime Database the RosterEase app uses,
    so a signature immediately shows on the cleaner's profile in the app.
 
-   Data contract
-   -------------
-   teamData/{staffId}/agreement          full signed record (incl. drawn signature)
-   teamData/{staffId}/agreementSigned    boolean  — the flag the app profile reads
-   teamData/{staffId}/agreementSignedAt  ISO date
-   teamData/{staffId}/agreementVersion   string
+   Data contract (v1.5, 7 Dec 2026)
+   --------------------------------
+   This page READS  teamData/{staffId}  (your own record) to know who you are and what you signed.
+   It WRITES NOTHING itself: the signature is posted to the app's server (SIGN_URL, action
+   'signAgreement', with your login), which saves
+     private/agreementSigned/{version}/{staffId}   the full signed record incl. the drawn signature (private)
+     teamData/{staffId}/agreement                  { fullName, version, signedAt, signedAtQld, source, signatureKept }
+     teamData/{staffId}/agreementSigned            boolean — the flag the app profile reads
+     teamData/{staffId}/agreementSignedAt          ISO date
+     teamData/{staffId}/agreementVersion           string
+     teamData/{staffId}/agreementName              string
 
-   Everything lives under teamData because the database rules only permit
-   writes under the app's existing top-level keys. A new top-level key such as
-   `agreements` is rejected with PERMISSION_DENIED — which is exactly why the
-   old sign box on payments.html (writing to `onboarding-signatures`) never
-   recorded a single signature.
+   Why not write it from here, as before: the drawn signature is a picture (17–147 KB). On the
+   roster profile it was downloaded by every phone that opens the app — 58 of them were 3.25 MB of
+   a 3.6 MB team list (the Google bill, 3 Dec 2026).
    ========================================================================= */
 
-var AGREEMENT_VERSION = 'v1.4-2026-10-27';
+var AGREEMENT_VERSION = 'v1.5-2026-12-07';   // the SAME string as the app's utils/agreement.ts — the server refuses a signature of any other version
 var SIGN_WINDOW_DAYS  = 7;          // days to sign, from joining or from launch
-var AGREEMENT_LAUNCH = '2026-09-29T00:00:00+10:00';   // QLD midnight this went live
+var AGREEMENT_LAUNCH = '2026-12-08T00:00:00+10:00';   // QLD midnight this version went live — the same as utils/agreement.ts
+// ✍️ v1.5: the signature goes to the app's server (the picture is kept privately — it used to sit on your roster profile, which every phone downloads)
+var SIGN_URL = 'https://assistant-ofz5ev47fq-ts.a.run.app';
+var usedQuickSign = false;
 var TOTAL_SECTIONS    = 12;
 
 // 23 Sep 2026: the roster database needs a real login now. The passcode is checked by the auth function (never in
@@ -529,7 +536,10 @@ function enter(id) {
             showAlreadySigned(existing);
         } else {
             showDoc(false);
-            if (existing && existing.signedAt) document.getElementById('whats-new').classList.remove('hidden');   // signed an older version → the quick way
+            if (existing && existing.signedAt) {   // signed an older version → the quick way
+                document.getElementById('whats-new').classList.remove('hidden');
+                if (!/^v1\.4-/.test(String(existing.version || ''))) document.getElementById('whats-new-older').classList.remove('hidden');   // last signed before v1.4: the 27 Oct changes are new to her too
+            }
         }
     }).catch(function () { showDoc(false); });
 }
@@ -576,7 +586,7 @@ function deadlineFor(rec) {
 function renderDeadline() {
     var banner = document.getElementById('deadline-banner');
     var deadline = deadlineFor(me.record);
-    var daysLeft = Math.ceil((deadline - Date.now()) / 86400000);
+    var daysLeft = Math.min(SIGN_WINDOW_DAYS, Math.ceil((deadline - Date.now()) / 86400000));   // never "8 days" in the hours before a new version's start
     var overdue = daysLeft <= 0;
     banner.className = 'rounded-2xl p-5 border-2 ' +
         (overdue ? 'bg-red-50 border-red-300' : daysLeft <= 2 ? 'bg-amber-50 border-amber-300' : 'bg-brand-50 border-brand-200');
@@ -584,8 +594,8 @@ function renderDeadline() {
         '<p class="font-bold mb-1 ' + (overdue ? 'text-red-900' : daysLeft <= 2 ? 'text-amber-900' : 'text-brand-900') + '">' +
             (overdue ? 'This is overdue' : 'You have ' + daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' left to sign') + '</p>' +
         '<p class="text-sm ' + (overdue ? 'text-red-800' : daysLeft <= 2 ? 'text-amber-800' : 'text-brand-800') + '">' +
-            'New team members have ' + SIGN_WINDOW_DAYS + ' days from joining to sign this agreement. ' +
-            'Until it is signed, rooms cannot be allocated to you.</p>';
+            'Sign within ' + SIGN_WINDOW_DAYS + ' days of joining, or of a new version. ' +
+            'Until it is signed, the claim button in My pay waits.</p>';
     banner.classList.remove('hidden');
 }
 
@@ -621,6 +631,7 @@ function updateProgress() {
 
 /* ⚡ quick re-sign: she read and signed every section before — mark them read and jump to the signature */
 function quickSign() {
+    usedQuickSign = true;
     document.querySelectorAll('.rule-card').forEach(function (c) { var k = c.getAttribute('data-rule'); if (k) { readSections[k] = true; c.classList.add('read'); } });
     updateProgress();
     var sec = document.getElementById('sign-section');
@@ -705,76 +716,57 @@ function updateSignBtn() {
 
 /* ---------------- submit ---------------- */
 
+/* The picture as it is kept: at most 480 px wide (a signature needs no more — a phone's pad is up to 3x that), PNG. */
+function signaturePicture() {
+    var maxW = 480, scale = Math.min(1, maxW / pad.width);
+    if (scale >= 1) return pad.toDataURL('image/png');
+    var c = document.createElement('canvas');
+    c.width = Math.round(pad.width * scale); c.height = Math.round(pad.height * scale);
+    c.getContext('2d').drawImage(pad, 0, 0, c.width, c.height);
+    return c.toDataURL('image/png');
+}
+
 function submitSignature() {
     var btn = document.getElementById('sign-btn');
     var err = document.getElementById('sign-error');
     err.classList.add('hidden');
     btn.disabled = true;
     btn.textContent = 'Saving…';
-
-    var now = new Date();
-    var iso = now.toISOString();
-    var qld = now.toLocaleString('en-AU', {
-        timeZone: 'Australia/Brisbane', day: '2-digit', month: '2-digit', year: 'numeric',
-        hour: '2-digit', minute: '2-digit'
-    });
-
-    var record = {
-        staffId:        me.id,
-        fullName:       document.getElementById('sign-name').value.trim(),
-        rosterName:     me.name,
-        employmentType: me.record.employmentType || null,
-        version:        AGREEMENT_VERSION,
-        signedAt:       iso,
-        signedAtQld:    qld,
-        signedAtMs:     firebase.database.ServerValue.TIMESTAMP,
-        signatureImage: pad.toDataURL('image/png'),
-        sectionsRead:   Object.keys(readSections),
-        userAgent:      navigator.userAgent.substring(0, 200),
-        source:         'agreement.html',
-        acknowledged: {
-            keyReturn3Days30Dollars: true,
-            photosAndFinish:         true,
-            attributionAtFinish:     true,
-            availabilityAccurate:    true,
-            timingAndB2B:            true,
-            qualityAndFixUps:        true,
-            payAndDeductions:        true,
-            bankVerification:        true,
-            guestPropertyAndPrivacy: true,
-            noticeOnLeaving:         true,
-            costRecovery:            true,
-            contractorStatus:        true
-        }
-    };
-
-    // One update scoped to this cleaner's own profile node.
-    // (Root-level multi-path updates are rejected by the database rules.)
-    var updates = {
-        agreement:         record,      // the full signed record
-        agreementSigned:   true,        // the flag the app profile reads
-        agreementSignedAt: iso,
-        agreementVersion:  AGREEMENT_VERSION,
-        agreementName:     record.fullName,
-        // legacy acknowledgement flags the app already understands
-        ackPayment:    true,
-        ackVariable:   true,
-        ackContractor: true,
-        ackTimezone:   true
-    };
-
-    db.ref('teamData/' + me.id).update(updates).then(function () {
-        document.getElementById('sign-form').classList.add('hidden');
-        document.getElementById('sign-success').classList.remove('hidden');
-        document.getElementById('sign-details').textContent =
-            'Signed by ' + record.fullName + ' on ' + qld + ' (Queensland time)';
-        document.getElementById('sign-success').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }).catch(function (e) {
-        console.error('Signature save failed', e);
-        err.textContent = 'Could not save your signature. Check your connection and try again.';
+    function fail(msg) {
+        err.textContent = msg || 'Could not save your signature. Check your connection and try again.';
         err.classList.remove('hidden');
         btn.disabled = false;
         btn.textContent = 'Sign the agreement';
+    }
+    var user = firebase.auth().currentUser;
+    if (!user || !me) return fail('Your login ran out. Reload this page, log in and sign again.');
+
+    // ✍️ v1.5: one request to the app's server with YOUR login. It saves the signed record and the signature privately and marks your roster profile as signed —
+    // the date and time are the server's (Queensland time). Nothing is written from this page any more.
+    var payload = {
+        action:         'signAgreement',
+        version:        AGREEMENT_VERSION,
+        fullName:       document.getElementById('sign-name').value.trim(),
+        signatureImage: signaturePicture(),
+        sectionsRead:   Object.keys(readSections),
+        userAgent:      navigator.userAgent.substring(0, 200),
+        quick:          usedQuickSign
+    };
+    user.getIdToken().then(function (token) {
+        return fetch(SIGN_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify(payload) });
+    }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j || {} }; });
+    }).then(function (res) {
+        if (!res.ok || !res.j.ok) return fail(res.j.error && !res.j.askLeo ? res.j.error : '');
+        document.getElementById('sign-form').classList.add('hidden');
+        document.getElementById('sign-success').classList.remove('hidden');
+        document.getElementById('sign-details').textContent = res.j.already
+            ? 'You had already signed this version.'
+            : 'Signed by ' + (res.j.fullName || payload.fullName) + ' on ' + (res.j.signedAtQld || '') + ' (Queensland time)';
+        document.getElementById('sign-success').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }).catch(function (e) {
+        console.error('Signature save failed', e);
+        fail('');
     });
 }
 
